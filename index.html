@@ -104,6 +104,8 @@ main{padding-bottom:96px}
 .fb h3{font-size:22px;margin-bottom:6px}.fb.ok h3{color:var(--okd)}.fb.bad h3{color:var(--bad)}
 .fb p{margin:0 0 6px;font-size:15px;font-weight:600}.fb .ref{font-size:13px;color:var(--mut);font-weight:800;margin-bottom:14px}
 .case{border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 14px;background:var(--card)}.case summary{font-weight:900;cursor:pointer;min-height:28px}.case p{margin:8px 0 2px;font-size:15px}
+.chart{margin:0 0 14px;border:2px solid var(--line);border-radius:14px;padding:10px 8px 6px;background:var(--card)}.chart svg{width:100%;height:auto;display:block;font-family:Nunito,system-ui,sans-serif}
+.ctable table{width:100%;border-collapse:collapse;font-size:14px}.ctable th{text-align:left;font-weight:900;padding:6px 8px;border-bottom:2px solid var(--line)}.ctable td{padding:6px 8px;border-bottom:1px solid var(--line);font-weight:700}.cnote{margin:8px 4px 2px;font-size:13px;color:var(--mut);font-weight:700}
 .timer{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 
@@ -145,7 +147,9 @@ main{padding-bottom:96px}
 <script src="bank2-process-b.js"></script>
 <script src="bank2-business.js"></script>
 <script src="bank2-cases.js"></script>
+<script src="bank-graphs.js"></script>
 <script src="bank-alt.js"></script>
+<script src="charts.js"></script>
 <script>
 {
 const DOM=[
@@ -278,7 +282,7 @@ function play(){
   const pct=run.i/run.list.length*100;
   app.innerHTML=`<div class="lesson"><div class="lbar"><button class="x" id="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${exam?`<span class="timer" id="tm"></span>`:`<span class="st" style="color:var(--bad)"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>${S.hearts}</span>`}</div>
   <span class="tag" style="background:${d.c}">${d.n} · ${t.id} ${esc(t.n)}${q.learn?" · Concept check":""}</span>${exam?`<span class="small" style="margin-left:8px">${run.i+1}/${run.list.length}</span>`:""}
-  ${q.c&&CASES[q.c]?`<details class="case" open><summary>${esc(CASES[q.c].title)}</summary><p>${esc(CASES[q.c].text)}</p></details>`:""}<p class="stem">${esc(q.q)}</p><p class="pick">${multi?"Choose "+q.a.length+" answers":"Choose one answer"}</p>
+  ${q.c&&CASES[q.c]?`<details class="case" open><summary>${esc(CASES[q.c].title)}</summary><p>${esc(CASES[q.c].text)}</p></details>`:""}${q.g&&window.PMPChart?`<figure class="chart" style="margin-inline:0">${window.PMPChart(q.g)}</figure>`:""}<p class="stem">${esc(q.q)}</p><p class="pick">${multi?"Choose "+q.a.length+" answers":"Choose one answer"}</p>
   <div class="opts">${run.order.ix.map((oi,k)=>`<button class="opt" data-o="${oi}"><b>${L[k]}</b><span>${esc(q.o[oi])}</span></button>`).join("")}</div>
   <div class="foot" id="foot"><button class="btn" id="chk" disabled>${exam?"Submit":"Check"}</button></div></div>`;
   run.sel=[];run.checked=false;
