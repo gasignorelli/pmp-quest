@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMP Quest</title>
+<meta name="claude:search" content="A gamified study app for the PMP certification exam, organised by the 2026 Exam Content Outline domains and tasks. Learners follow a path of short lessons, earn XP, keep a streak, lose hearts on mistakes and review errors with spaced repetition. Includes a timed mock exam and a progress view per domain. Resembles a language-learning app like Duolingo, for project management.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encouraging coach, short sentences, game-like but exam-serious
+   IDEA: a project roadmap you walk — milestones on a track, one per ECO task
+   PICTURE: the winding milestone path itself, coloured by domain
+   COLOUR and TYPE: white / ink night; People coral, Process blue, Business amber; Nunito 800/900
+   LAYOUT: single 600px column, sticky stats bar on top, tab bar at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13161c);--ink:light-dark(#1b2230,#eef1f6);--mut:light-dark(#6b7486,#9aa3b5);--line:light-dark(#e3e7ee,#2a303c);--card:light-dark(#f5f7fa,#1c2029);--p:#ff6a4d;--pd:#d4482d;--r:#2f7de1;--rd:#1d5fb3;--b:#f0b400;--bd:#c48f00;--ok:#2bb673;--okd:#1e8f58;--bad:#e5484d;--badd:#b8333a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance;font-weight:900}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:16px;font-weight:900;font-size:17px;letter-spacing:.02em;background:var(--r);color:#fff;box-shadow:0 4px 0 var(--rd);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--rd)}
+.btn:disabled{background:var(--line);color:var(--mut);box-shadow:0 4px 0 var(--line);cursor:default}
+.btn.ok{background:var(--ok);box-shadow:0 4px 0 var(--okd)}.btn.bad{background:var(--bad);box-shadow:0 4px 0 var(--badd)}
+.btn.ghost{background:transparent;color:var(--r);box-shadow:none;border:2px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px}
+.logo{font-weight:900;font-size:20px;margin-right:auto;letter-spacing:-.01em}.logo b{color:var(--p)}
+.st{display:flex;align-items:center;gap:5px;font-weight:900;font-size:16px;white-space:nowrap}
+.st svg{width:22px;height:22px}
+</style>
+<header class="top" id="top"><div class="wrap">
+  <div class="logo">PMP<b>Quest</b></div>
+  <div class="st" title="Day streak" style="color:var(--p)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1-3.6 2-4.6.3 1.8 1 2.6 2 2.9C10.5 8.5 11 5 12 2z"/></svg><span id="sStreak">0</span></div>
+  <div class="st" title="Total XP" style="color:var(--b)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="sXp">0</span></div>
+  <div class="st" title="Hearts" style="color:var(--bad)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span id="sHearts">5</span></div>
+</div></header>
+
+<style>
+main{padding-bottom:96px}
+.goal{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px 16px;border:2px solid var(--line);border-radius:18px}
+.goal .bar{flex:1;height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.goal .bar i{display:block;height:100%;background:var(--b);border-radius:9px;transition:width .4s}
+.goal small{color:var(--mut);font-weight:800;white-space:nowrap}
+.unit{margin:22px 0 4px;padding:18px 18px 16px;border-radius:20px;color:#fff;display:flex;gap:12px;align-items:flex-end;justify-content:space-between}
+.unit h2{font-size:24px}.unit p{margin:2px 0 0;font-weight:700;opacity:.92;font-size:14px}
+.unit .pct{font-size:30px;font-weight:900;white-space:nowrap}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
+.node{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;width:150px}
+.ring{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;padding:6px}
+.disc{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;box-shadow:0 5px 0 var(--sh);transition:transform .08s}
+.node:active .disc{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.node.next .disc{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.node span{font-size:13px;font-weight:800;text-align:center;line-height:1.25;color:var(--mut)}
+.node.next span{color:var(--ink)}
+.note{color:var(--mut);font-size:13px;text-align:center;margin:26px 0 0}
+</style>
+<main id="app" class="wrap"></main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-block:6px}
+.tab{background:none;border:2px solid transparent;border-radius:14px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:800;color:var(--mut)}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--r);border-color:var(--line);background:var(--card)}
+.tab .dot{font-size:11px;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;margin-left:3px}
+</style>
+<nav class="tabs" id="tabs"><div class="wrap">
+  <button class="tab" data-v="home"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 20c0-4 12-4 12-8S6 8 6 4"/><circle cx="6" cy="20" r="2" fill="currentColor"/><circle cx="6" cy="4" r="2" fill="currentColor"/></svg>Path</button>
+  <button class="tab" data-v="review"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>Review<b class="dot" id="dueDot" hidden></b></span></button>
+  <button class="tab" data-v="examSetup"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 13V9M9 2h6"/></svg>Mock exam</button>
+  <button class="tab" data-v="stats"><svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M5 20v-6M12 20V5M19 20v-9"/></svg>Progress</button>
+</div></nav>
+
+<style>
+.lesson{min-height:100vh;display:flex;flex-direction:column;padding-top:14px}
+.lbar{display:flex;align-items:center;gap:12px}
+.x{background:none;border:0;width:44px;height:44px;font-size:26px;color:var(--mut);line-height:1}
+.prog{flex:1;height:16px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .35s}
+.tag{display:inline-block;margin:22px 0 10px;font-size:13px;font-weight:900;padding:3px 10px;border-radius:8px;color:#fff}
+.stem{font-size:19px;font-weight:700;line-height:1.45;margin:0 0 6px}
+.pick{color:var(--mut);font-weight:800;font-size:14px;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:13px 14px;font-weight:700;font-size:16px;line-height:1.4}
+.opt b{flex:none;display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--line);border-radius:8px;font-size:14px;color:var(--mut)}
+.opt.sel{border-color:var(--r);background:light-dark(#eaf3ff,#182a44)}.opt.sel b{border-color:var(--r);color:var(--r)}
+.opt.right{border-color:var(--ok);background:light-dark(#e6f8ee,#12301f)}.opt.wrong{border-color:var(--bad);background:light-dark(#fdecec,#3a1719)}
+.opt:disabled{cursor:default}
+.foot{margin-top:auto;padding:18px 0 22px;position:sticky;bottom:0;background:var(--bg)}
+.fb{margin:0 -16px;padding:18px 16px 22px;border-radius:20px 20px 0 0;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.fb.ok{background:light-dark(#d9f5e5,#123321)}.fb.bad{background:light-dark(#fde2e2,#3b1618)}
+.fb h3{font-size:22px;margin-bottom:6px}.fb.ok h3{color:var(--okd)}.fb.bad h3{color:var(--bad)}
+.fb p{margin:0 0 6px;font-size:15px;font-weight:600}.fb .ref{font-size:13px;color:var(--mut);font-weight:800;margin-bottom:14px}
+.case{border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 14px;background:var(--card)}.case summary{font-weight:900;cursor:pointer;min-height:28px}.case p{margin:8px 0 2px;font-size:15px}
+.timer{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+
+<style>
+.hero{text-align:center;padding:42px 0 18px}
+.hero h1{font-size:clamp(30px,7vw,44px)}
+.hero p{color:var(--mut);font-weight:700;margin:10px 0 0}
+.big{font-size:clamp(56px,16vw,88px);font-weight:900;line-height:1;margin:18px 0 4px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0}
+.chip{border:2px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.chip strong{display:block;font-size:24px;font-weight:900}.chip small{color:var(--mut);font-weight:800;font-size:13px}
+.rows{display:grid;gap:14px;margin:18px 0}
+.row .lab{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:15px;margin-bottom:6px}
+.row .lab span:last-child{white-space:nowrap;color:var(--mut)}
+.hb{height:14px;border-radius:9px;background:var(--line);overflow:hidden}.hb i{display:block;height:100%;border-radius:9px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.seg button{border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:var(--bg);padding:14px 6px;font-weight:900}
+.seg button small{display:block;color:var(--mut);font-weight:700;font-size:13px}
+.seg button.on{border-color:var(--r);background:light-dark(#eaf3ff,#182a44)}
+.panel{border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.panel h3{font-size:18px;margin-bottom:8px}
+.panel p{margin:0 0 8px;font-size:15px}
+.wrongq{border-top:2px solid var(--line);padding:12px 0}.wrongq:first-of-type{border-top:0}
+.wrongq p{margin:0 0 4px;font-size:15px}.wrongq .ans{color:var(--okd);font-weight:800}
+.small{font-size:13px;color:var(--mut)}
+.task{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.task span:last-child{font-weight:900;white-space:nowrap}
+</style>
+
+<script src="bank-people.js"></script>
+<script src="bank-process.js"></script>
+<script src="bank-business.js"></script>
+<script src="bank-cases.js"></script>
+<script>
+{
+const DOM=[
+ {n:"People",w:33,c:"var(--p)",cd:"var(--pd)"},
+ {n:"Process",w:41,c:"var(--r)",cd:"var(--rd)"},
+ {n:"Business Environment",w:26,c:"var(--b)",cd:"var(--bd)"}];
+const TASKS=[
+ ["1.1",0,"Develop a common vision"],["1.2",0,"Manage conflicts"],["1.3",0,"Lead the project team"],["1.4",0,"Engage stakeholders"],["1.5",0,"Align stakeholder expectations"],["1.6",0,"Manage stakeholder expectations"],["1.7",0,"Help ensure knowledge transfer"],["1.8",0,"Plan and manage communication"],
+ ["2.1",1,"Develop an integrated PM plan and plan delivery"],["2.2",1,"Develop and manage project scope"],["2.3",1,"Help ensure value-based delivery"],["2.4",1,"Plan and manage resources"],["2.5",1,"Plan and manage procurement"],["2.6",1,"Plan and manage finance"],["2.7",1,"Plan and optimize quality"],["2.8",1,"Plan and manage schedule"],["2.9",1,"Evaluate project status"],["2.10",1,"Manage project closure"],
+ ["3.1",2,"Define and establish project governance"],["3.2",2,"Plan and manage project compliance"],["3.3",2,"Manage and control changes"],["3.4",2,"Remove impediments and manage issues"],["3.5",2,"Plan and manage risk"],["3.6",2,"Continuous improvement"],["3.7",2,"Support organizational change"],["3.8",2,"Evaluate external business environment changes"]
+].map(([id,d,n])=>({id,d,n}));
+
+/* Original question bank. t = ECO task, a = correct indexes, e = explanation, r = reference */
+const Q=[
+{t:"1.1",q:"Two departments co-fund a new CRM. Marketing talks about it as a lead-generation tool; Sales describes it as a forecasting tool. Requirements workshops keep stalling. What should the project manager do first?",o:["Ask the sponsor to decide which department's view prevails","Facilitate a session where both groups agree on shared objectives and measurable success criteria linked to the business case","Split the project into two separate products","Document both views and continue gathering requirements"],a:[1],e:"Without a shared vision, requirements never converge. The PM facilitates agreement on objectives and success criteria tied to expected value before moving on. Having the sponsor pick a winner skips collaboration.",r:"PMBOK 8 · Governance · Initiate Project or Phase"},
+{t:"1.1",q:"A new product owner joins an agile project in sprint 6. During refinement, team members describe the product goal in noticeably different ways. What is the BEST action?",o:["Let the new product owner rewrite the backlog alone","Send the team the original charter","Run a short visioning session with the product owner and team to refresh the product vision and connect backlog items to it","Escalate to the PMO"],a:[2],e:"The product vision should be co-created and visible. A short session realigns everyone and reconnects the backlog to the goal. Sending a document does not create shared understanding.",r:"PMBOK 8 · Scope · product vision; Principle Build an Empowered Culture"},
+{t:"1.2",q:"Two senior engineers argue loudly about the architecture during a daily stand-up. Other members go silent. What should the project manager do?",o:["Decide the architecture on the spot to stop the argument","Take the discussion offline and facilitate a session focused on decision criteria and data so both reach a solution together","Postpone the decision to a later sprint","Report both engineers to their functional manager"],a:[1],e:"Collaborate/problem solve is PMI's preferred approach: take it out of the stand-up, hear each side's interests and decide on objective criteria. Forcing or postponing (withdrawing) leaves the root cause in place.",r:"PMBOK 8 · Resources · Lead the Team"},
+{t:"1.2",q:"Which conflict technique emphasizes areas of agreement and plays down differences, and is usually considered a temporary solution?",o:["Collaborate / problem solve","Force / direct","Smooth / accommodate","Compromise / reconcile"],a:[2],e:"Smoothing/accommodating highlights agreement and downplays differences. It protects the relationship, but the underlying issue tends to return. Collaborating is the lasting, win-win resolution.",r:"PMP Glossary 2026 · conflict resolution techniques"},
+{t:"1.3",q:"In an agile team, one developer has missed sprint commitments for three sprints and peers are getting frustrated. As a servant leader, what should the project manager do FIRST?",o:["Raise the issue by name in the next retrospective","Meet the developer privately to understand what is blocking them","Reassign their stories to other members","Inform HR about a performance problem"],a:[1],e:"A servant leader first looks for the root cause in private (an impediment, overload, a skills gap) and offers support. Calling someone out publicly or going to HR first damages trust.",r:"PMBOK 8 · Resources · Lead the Team; Principle Be an Accountable Leader"},
+{t:"1.3",q:"A newly formed, cross-functional team is unsure how to make decisions, when to be available, and how to handle disagreements. What should the project manager facilitate?",o:["A RACI matrix created by the PM","A team charter with working agreements created by the team","A detailed resource calendar","A skills assessment for each member"],a:[1],e:"The team charter, with its working agreements, is written by the team itself. It covers values, availability, decision-making and how to handle conflict. Because the team writes it, the team commits to it.",r:"PMBOK 8 · Resources · Plan Resource Management"},
+{t:"1.4",q:"A regulatory affairs manager skips most design reviews and then raises major objections late in the project. What should the project manager do now?",o:["Escalate the late objections to the sponsor","Meet the manager one-on-one to understand concerns and agree how and when they want to be involved, then update the engagement plan","Freeze the design so no more objections can be raised","Copy the manager on all project emails"],a:[1],e:"Talking one-on-one to understand their needs and then adjusting the engagement plan fixes the cause. Copying someone on every email is not engagement, and freezing the design ignores a powerful stakeholder.",r:"PMBOK 8 · Stakeholders · Manage Stakeholder Engagement"},
+{t:"1.4",q:"Which TWO tools help the project manager compare stakeholders' current and desired engagement and decide where to focus? (Choose two.)",o:["Stakeholder engagement assessment matrix","Burndown chart","Power/interest grid","Pareto chart"],a:[0,2],e:"The engagement assessment matrix shows current (C) and desired (D) levels: unaware, resistant, neutral, supportive, leading. The power/interest grid helps decide where to focus attention.",r:"PMBOK 8 · Stakeholders · Plan Stakeholder Engagement"},
+{t:"1.5",q:"The sponsor expects every feature by the end of Q2, but the team's velocity shows only about 60% can be delivered. What should the project manager do?",o:["Ask the team to work overtime until Q2","Quietly drop the lowest-value features","Show the forecast transparently and work with the sponsor and product owner on trade-offs such as prioritizing an MVP or adjusting the date","Add two developers immediately"],a:[2],e:"Transparency plus data: share the forecast and negotiate trade-offs between scope, time and resources. Quietly cutting scope breaks trust, and overtime or extra people without analysis is not sustainable.",r:"PMBOK 8 · Stakeholders; Principle Focus on Value"},
+{t:"1.5",q:"The client's management and the end users want different features prioritized in the backlog. What is the BEST approach?",o:["Let management decide because they pay","Prioritize end users because they use the product","Facilitate a joint prioritization with the product owner using an agreed value-based technique","Build both feature sets in parallel"],a:[2],e:"Aligning expectations is a joint, transparent effort that uses an agreed value-based prioritization technique (MoSCoW, WSJF, Kano). The product owner makes the final call.",r:"PMBOK 8 · Scope · Elicit and Analyze Requirements"},
+{t:"1.6",q:"A stakeholder asks a developer in the hallway for 'a small extra report'. The developer starts building it. What should the project manager do?",o:["Allow it because it is small and keeps the stakeholder happy","Stop the work and route the request through the backlog or change process so it is evaluated and prioritized","Reprimand the stakeholder","Add it and inform the sponsor afterwards"],a:[1],e:"An informal request outside the process is scope creep. Requests go through the backlog (agile) or change control (predictive) so they are evaluated and prioritized openly.",r:"PMBOK 8 · Governance · Assess and Implement Changes"},
+{t:"1.6",q:"Halfway through a predictive project, a market shift makes key stakeholders expect an earlier release. What should the project manager do FIRST?",o:["Tell stakeholders the baseline cannot change","Crash the schedule immediately","Analyze the impact of an earlier release, present options, and follow the change control process to update baselines if approved","Start fast-tracking without telling anyone"],a:[2],e:"A new expectation means analyzing the impact, presenting options and deciding through governance. Refusing without analysis, or acting without approval, are the classic wrong answers.",r:"PMBOK 8 · Governance · Assess and Implement Changes"},
+{t:"1.7",q:"The only subject matter expert on a legacy interface will leave the company in three weeks. What should the project manager do?",o:["Ask HR to delay the departure","Plan a knowledge transfer with pairing or shadowing, recorded walkthroughs, and updates to the lessons learned register","Hire a replacement after they leave","Ask the expert to write everything in one document on their last day"],a:[1],e:"Tacit knowledge transfers best through interaction (pairing, shadowing, demos). Explicit knowledge goes into registers and repositories. Either way, plan it well in advance.",r:"PMBOK 8 · Governance · Manage Project Knowledge"},
+{t:"1.7",q:"Which approach is MOST effective for transferring tacit knowledge?",o:["A shared document repository","Mentoring, storytelling, and communities of practice","A detailed procedures manual","The project management information system"],a:[1],e:"Tacit knowledge (experience, intuition) is hard to write down. It moves through human interaction: mentoring, storytelling and communities of practice. The other options suit explicit knowledge.",r:"PMBOK 8 · Governance · Manage Project Knowledge"},
+{t:"1.8",q:"A team spread across three time zones keeps misunderstanding decisions made by email. What should the project manager do?",o:["Ban email","Update the communications management plan: agree on overlap hours, use video calls for complex topics, and follow up with written summaries","Require everyone to work the headquarters' hours","Send more detailed emails"],a:[1],e:"The fix is to adapt the communications plan: synchronous channels for complex topics, an agreed overlap window, and written records of decisions. Forcing one time zone on everyone is not sustainable.",r:"PMBOK 8 · Stakeholders · Plan Communications Management"},
+{t:"1.8",q:"A project team grows from 12 to 15 people. How many ADDITIONAL communication channels are created?",o:["3","39","45","105"],a:[1],e:"Channels = n(n−1)/2. With 12 people: 12×11/2 = 66. With 15: 15×14/2 = 105. Difference: 105 − 66 = 39.",r:"Communication channels formula"},
+{t:"2.1",q:"A medical device project has a well-understood hardware component and a user interface whose requirements are still unclear. Which delivery approach is MOST appropriate?",o:["Fully predictive","Fully adaptive","Hybrid: predictive for the hardware and adaptive iterations for the user interface","Wait until all UI requirements are known"],a:[2],e:"Stable requirements suit a predictive approach; high uncertainty suits iterations. Combining both (hybrid) is a tailoring decision the new exam tests often (about 60% agile/hybrid).",r:"PMBOK 8 · Tailoring; Development approaches"},
+{t:"2.1",q:"The PMO's methodology requires a full document set, but your project is small, internal, and low risk. What should the project manager do?",o:["Produce every document to stay compliant","Skip the methodology entirely","Tailor the approach to the project's context and agree the tailoring with the PMO","Ask the sponsor to cancel the PMO requirement"],a:[2],e:"Tailoring is central to PMBOK 8: adapt processes and artifacts to the context, with a clear rationale agreed with governance (the PMO). Ignoring the methodology or following it blindly are the wrong extremes.",r:"PMBOK 8 · Tailoring"},
+{t:"2.2",q:"While reviewing a WBS, the project manager confirms that the work at the lowest levels adds up to all of the project's work and deliverables, and nothing more. Which principle is being applied?",o:["80/20 rule","100 percent rule","Rolling wave planning","Decomposition limit"],a:[1],e:"The 100 percent rule: the work at the lowest WBS levels covers the entire scope, with nothing missing and nothing extra.",r:"PMBOK 8 · Scope · Develop Scope Structure"},
+{t:"2.2",q:"A deliverable has passed all internal quality checks. What is the NEXT step to obtain formal acceptance?",o:["Close the project","Review the deliverable with the customer against the acceptance criteria to validate scope","Run the quality checks again","Update the lessons learned register"],a:[1],e:"Quality control checks that the deliverable is correct (internal). Validating scope obtains formal acceptance from the customer or sponsor, based on the acceptance criteria.",r:"PMBOK 8 · Scope · Validate Scope"},
+{t:"2.3",q:"After three releases, analytics show customers barely use half of the delivered features. What should the project manager do?",o:["Keep delivering the backlog as planned","Work with the product owner to refocus on outcomes: validate hypotheses with users, measure adoption, and reprioritize the backlog","Increase velocity to deliver more features","Remove the analytics to avoid confusion"],a:[1],e:"Delivering features is not the same as delivering value. Focusing on value means measuring outcomes (adoption, benefits) and using that feedback to reprioritize. This is the Focus on Value principle.",r:"PMBOK 8 · Principle Focus on Value"},
+{t:"2.3",q:"Which measure BEST shows that an adaptive project is delivering value?",o:["Team velocity","Number of story points completed","Business outcomes such as customer adoption or benefits realized","Hours logged"],a:[2],e:"Velocity and story points measure output, not value. Value shows up in business outcomes and realized benefits.",r:"PMBOK 8 · Principle Focus on Value"},
+{t:"2.4",q:"Which resource optimization technique may change the project's critical path?",o:["Resource smoothing","Resource leveling","Fast tracking","Rolling wave planning"],a:[1],e:"Resource leveling moves dates to respect resource limits and can change the critical path and the end date. Resource smoothing only uses available float and leaves the critical path unchanged.",r:"PMBOK 8 · Resources; Figure Resource Leveling"},
+{t:"2.4",q:"A critical specialist is shared with another project and both projects need her in the same two weeks. What should the project manager do FIRST?",o:["Escalate to the sponsor","Negotiate with the functional manager and the other project manager, and assess schedule options such as using float","Replace the specialist with a junior resource","Delay the project by two weeks"],a:[1],e:"Negotiate and analyze options (float, sequencing) first; escalate only if no agreement is reached. Swapping in a junior resource without analysis puts quality at risk.",r:"PMBOK 8 · Resources · Acquire Resources"},
+{t:"2.5",q:"Scope is still unclear and the buyer wants the vendor to start quickly. The buyer accepts more cost risk but wants a ceiling. Which contract type fits BEST?",o:["Firm fixed price","Time and materials with a not-to-exceed limit","Fixed price with economic price adjustment","Cost plus incentive fee with full scope defined"],a:[1],e:"T&M lets work start while scope is still unclear, and the not-to-exceed limit caps the buyer's exposure. Fixed price needs well-defined scope and shifts the risk to the seller.",r:"PMBOK 8 · Appendix procurement; Plan Sourcing Strategy"},
+{t:"2.5",q:"A seller claims the buyer's late approvals caused extra cost and asks for compensation. The buyer disagrees. What is the PREFERRED way to resolve this?",o:["Go directly to court","Terminate the contract","Negotiate following the contract's claims procedure, and use alternative dispute resolution if needed","Ignore the claim until project closure"],a:[2],e:"The preferred order is negotiation, then alternative dispute resolution (mediation, arbitration), with litigation as a last resort, always following the contract terms.",r:"PMBOK 8 · Governance · Plan Sourcing Strategy (procurement)"},
+{t:"2.6",q:"PV = €100k, EV = €90k, AC = €120k. What is the project's status?",o:["Under budget and ahead of schedule","Over budget and behind schedule","Over budget and ahead of schedule","Under budget and behind schedule"],a:[1],e:"CPI = EV/AC = 90/120 = 0.75 (below 1: over budget). SPI = EV/PV = 90/100 = 0.90 (below 1: behind schedule).",r:"PMBOK 8 · Table Earned Value Calculations"},
+{t:"2.6",q:"BAC is €500k and the current CPI is 0.8. If the current cost performance is expected to continue, what is the EAC?",o:["€400k","€500k","€580k","€625k"],a:[3],e:"Typical variances (current performance continues): EAC = BAC/CPI = 500/0.8 = €625k.",r:"PMBOK 8 · Finance · Monitor and Control Finances"},
+{t:"2.7",q:"Spending on team training and on designing processes to avoid defects belongs to which category of the cost of quality?",o:["Internal failure costs","External failure costs","Prevention costs","Appraisal costs"],a:[2],e:"Prevention (training, process design) and appraisal (testing, inspection) are costs of conformance. Internal and external failures are costs of nonconformance.",r:"PMBOK 8 · Figure Cost of Quality"},
+{t:"2.7",q:"Defects keep recurring in one module. The team wants to focus on the few causes responsible for most of them. Which tool should they use?",o:["Control chart","Pareto chart","Scatter diagram","Burnup chart"],a:[1],e:"A Pareto chart ranks causes by frequency and shows the few factors behind most of the problems (80/20).",r:"PMP Glossary 2026 · 80/20 Rule / Pareto"},
+{t:"2.8",q:"Activity A (3 days) precedes B (5 days) and C (2 days), which run in parallel. Both B and C precede D (4 days). What is the total float of activity C?",o:["0 days","2 days","3 days","5 days"],a:[2],e:"Paths: A-B-D = 12 days (critical). A-C-D = 9 days. Float of C = 12 − 9 = 3 days.",r:"PMBOK 8 · Figure Critical Path Method"},
+{t:"2.8",q:"The project is behind schedule. The sponsor wants to recover time without increasing cost and accepts some risk of rework. Which technique should be used?",o:["Crashing","Fast tracking","Resource leveling","Adding lag"],a:[1],e:"Fast tracking runs sequential activities in parallel. It does not add cost directly but increases the risk of rework. Crashing adds resources and cost.",r:"PMBOK 8 · Figure Schedule Compression Comparison"},
+{t:"2.9",q:"Mid-sprint, the burndown chart has been flat for four days. What should the project manager do FIRST?",o:["Report a delay to the sponsor","Extend the sprint","Explore impediments with the team, for example at the daily stand-up, and help remove them","Add more stories to the sprint"],a:[2],e:"A flat burndown points to an impediment or work that isn't being updated. First investigate with the team and remove blockers. Extending the sprint breaks the timebox.",r:"PMBOK 8 · Figure Iteration Burndown Chart"},
+{t:"2.9",q:"The to-complete performance index (TCPI) based on BAC is 1.15. What does this mean?",o:["The project is 15% under budget","The remaining work must be performed 15% more efficiently than planned to finish within budget","The project will finish 15% early","The CPI is 1.15"],a:[1],e:"TCPI = (BAC − EV)/(BAC − AC). Above 1, the remaining work must be done more efficiently than planned, so staying within budget is harder.",r:"PMBOK 8 · Figure TCPI"},
+{t:"2.10",q:"The sponsor cancels the project halfway through. What should the project manager do?",o:["Stop all work and release the team immediately","Carry out the close project process: document the status of deliverables, capture lessons learned, close contracts, release resources, and archive records","Keep working until the original end date","Hand everything over to the PMO without documentation"],a:[1],e:"A cancelled project still goes through formal closure: record how far it got, capture lessons learned, close contracts and release resources in an orderly way.",r:"PMBOK 8 · Governance · Close Project or Phase"},
+{t:"2.10",q:"The final deliverable has been formally accepted. Which TWO activities should happen before the team is released? (Choose two.)",o:["Finalize and share lessons learned","Create a new performance baseline","Close out open procurements","Add the remaining backlog items to scope"],a:[0,2],e:"Closing includes lessons learned, procurement closure, archiving and transition. A new baseline or added scope makes no sense after final acceptance.",r:"PMBOK 8 · Governance · Close Project or Phase"},
+{t:"3.1",q:"A project is about to start and nobody has defined who can approve changes above certain thresholds or where issues should be escalated. What should the project manager do?",o:["Approve all changes personally to keep momentum","Work with the sponsor to define the governance framework (decision rights, thresholds, escalation paths) and document it","Wait for the first conflict to see who decides","Let each team lead decide within their area"],a:[1],e:"Governance defines who decides what, within which limits, and where issues escalate. Define it with the sponsor at the start and document it. Business Environment is the domain that grew most in the exam (26%).",r:"PMBOK 8 · Governance performance domain"},
+{t:"3.1",q:"In a self-governed adaptive team, who is primarily responsible for ordering the product backlog?",o:["The project manager","The product owner","The most senior developer","The PMO"],a:[1],e:"The product owner owns the backlog and orders it by value, listening to stakeholders and the team. The PM or servant leader facilitates but does not set priorities.",r:"PMBOK 8 · Figure Structured Versus Self-Governed Projects"},
+{t:"3.2",q:"Midway through a medical device software project, a new regulation affecting the product is published. What should the project manager do FIRST?",o:["Continue, because the project started before the regulation","Assess the impact with compliance and quality experts, update requirements and the risk register, and process changes through change control","Stop the project until the regulation is clarified","Ask the team to implement the regulation immediately"],a:[1],e:"Compliance is part of the business environment. Assess the impact with experts, update requirements and risks, and use change control. Ignoring it or acting without analysis are both mistakes.",r:"PMBOK 8 · Business environment; Governance"},
+{t:"3.2",q:"A tester finds real customer personal data in the test environment. What should the project manager do?",o:["Ignore it, since only testers have access","Contain the issue, inform the data protection officer or compliance function per policy, and replace the data with anonymized test data","Delete the whole test environment without telling anyone","Ask the tester to stop using that data quietly"],a:[1],e:"Personal data in test environments is a compliance issue (for example under GDPR). Contain it, notify per policy (the DPO), and fix the root cause with anonymized data.",r:"PMBOK 8 · Compliance; Principle Be an Accountable Leader"},
+{t:"3.2",q:"Team members want to paste confidential client documents into a public generative AI tool to speed up analysis. What should the project manager do?",o:["Allow it, because it improves productivity","Ban AI tools permanently","Check the organization's AI and data policies, use approved tools that protect confidential data, and keep human review of the outputs","Let each member decide"],a:[2],e:"AI is a cross-cutting theme in the new exam. Use it only within organizational and client policies, with approved tools that protect data, and keep human oversight of the outputs.",r:"PMBOK 8 · Appendix AI in project management"},
+{t:"3.3",q:"In a predictive project, the client asks a team member directly to change a deliverable. What is the correct sequence?",o:["Implement, then inform the change control board","Submit a change request, analyze the impact, get a decision from the CCB or other authority, then update baselines and implement","Refuse all changes","Ask the sponsor to implement it"],a:[1],e:"Classic change flow: request → impact analysis → decision (CCB) → update plans and baselines → implement → communicate.",r:"PMBOK 8 · Figure Example Flow for Project Changes"},
+{t:"3.3",q:"During a sprint, a stakeholder brings an urgent new requirement. What should happen?",o:["The team adds it to the current sprint immediately","The product owner adds it to the product backlog and prioritizes it, usually for a future sprint, protecting the sprint goal","The PM submits it to the CCB","It is rejected until the next release"],a:[1],e:"In agile, changes enter through the product backlog and the PO prioritizes them. The sprint goal is protected; only a truly critical case justifies renegotiating the sprint.",r:"PMBOK 8 · Adaptive approach; Scope"},
+{t:"3.4",q:"The team has been waiting three days for IT security to grant environment access, and sprint work is blocked. What should the project manager do?",o:["Wait, because it is IT's responsibility","Actively engage IT security to remove the blocker, log it as an issue, and escalate per governance if needed","Tell the team to use personal laptops","Cancel the sprint"],a:[1],e:"A servant leader actively removes impediments: log it in the issue log, work with the responsible team and escalate if needed. Bypassing security rules is not acceptable.",r:"PMBOK 8 · Resources · Lead the Team"},
+{t:"3.4",q:"An identified risk has just occurred. What should the project manager do?",o:["Add it to the risk register as a new risk","Execute the planned response, record it in the issue log, and monitor for secondary risks","Wait to see whether it gets worse","Re-run qualitative analysis"],a:[1],e:"A risk that has occurred becomes an issue: execute the planned response, record it in the issue log and watch for secondary and residual risks.",r:"PMBOK 8 · Risk · Implement Risk Responses"},
+{t:"3.5",q:"The project manager buys insurance to cover possible equipment damage during transport. Which risk response strategy is this?",o:["Avoid","Mitigate","Transfer","Accept"],a:[2],e:"Insurance transfers the financial impact to a third party. The risk still exists, but someone else owns the impact.",r:"PMBOK 8 · Risk · Plan Risk Responses"},
+{t:"3.5",q:"A supplier offers a large discount if the order is placed one month earlier. The project manager rearranges the plan so the opportunity definitely happens. Which strategy is this?",o:["Enhance","Share","Exploit","Accept"],a:[2],e:"Exploit makes sure the opportunity happens (probability 100%). Enhance only raises its probability or impact. Share splits it with a partner.",r:"PMBOK 8 · Risk · Plan Risk Responses"},
+{t:"3.6",q:"Retrospectives keep producing the same action items, and nothing changes. What should the project manager do?",o:["Cancel retrospectives","Help the team pick one or two improvements, assign owners, put them in the backlog, and review results at the next retrospective","Write the action items personally","Hold longer retrospectives"],a:[1],e:"Continuous improvement needs focus and follow-through: a few actions, each with an owner, visible in the backlog and reviewed in the next cycle (PDCA logic).",r:"PMBOK 8 · Principle Embed Quality"},
+{t:"3.6",q:"What is the correct order of the Deming cycle used for continuous improvement?",o:["Plan, Check, Do, Act","Plan, Do, Check, Act","Do, Plan, Act, Check","Check, Plan, Do, Act"],a:[1],e:"PDCA: Plan, Do, Check, Act (standardize). It is the basis of kaizen.",r:"PMP Glossary 2026 · PDCA"},
+{t:"3.7",q:"A new system has gone live, but users keep working in their old spreadsheets. What should the project manager do?",o:["Switch off the spreadsheets immediately","Understand the reasons for resistance, involve change champions, provide targeted training and communication, and reinforce adoption","Report the users to their managers","Declare the project complete, since the system works"],a:[1],e:"Adoption is part of value. Change management means understanding resistance, using change champions, training and reinforcing. Forcing it by switching off the spreadsheets creates more resistance.",r:"PMBOK 8 · Stakeholders; organizational change"},
+{t:"3.7",q:"In the ADKAR change model, which stage comes right after Awareness?",o:["Knowledge","Desire","Ability","Reinforcement"],a:[1],e:"ADKAR: Awareness, Desire, Knowledge, Ability, Reinforcement.",r:"ADKAR change management model"},
+{t:"3.8",q:"Mid-project, a competitor launches a very similar product, and the expected benefits are now uncertain. What should the project manager do?",o:["Accelerate delivery to launch as soon as possible","Reassess the business case and expected benefits with the sponsor and recommend whether to continue, pivot, or stop","Ignore it, because the scope is approved","Cut the budget by 20%"],a:[1],e:"External changes affect value. The PM assesses the impact on the business case with the sponsor and recommends a path. Speeding up without analysis can destroy value.",r:"PMBOK 8 · Business environment; Principle Focus on Value"},
+{t:"3.8",q:"Which analysis tool systematically scans political, economic, social, technological, legal, and environmental factors that may affect a project?",o:["SWOT","PESTLE","Monte Carlo","Ishikawa"],a:[1],e:"PESTLE analyzes external environmental factors. SWOT combines internal and external factors, Monte Carlo is a quantitative simulation, and Ishikawa looks for root causes.",r:"PMP Glossary 2026 · PESTLE"},
+{t:"3.8",q:"New carbon-reporting rules will apply to the organization next year. How should this affect the project?",o:["It does not affect projects, only finance","Evaluate the impact on requirements, materials, suppliers, and reporting, and integrate sustainability considerations into the plan","Wait until the rule is enforced","Delegate it entirely to the legal department"],a:[1],e:"Sustainability is a PMBOK 8 principle (Integrate Sustainability) and a cross-cutting exam theme. External changes should be assessed and built into the plan.",r:"PMBOK 8 · Principle Integrate Sustainability"}
+].map((x,i)=>({...x,id:"q"+i})).concat(window.PMP_EXTRA||[]);
+const CASES=window.PMP_CASES||{};
+
+const KEY="pmpquest-v1",DAY=864e5,INT=[0,1,3,7,16,35],HMAX=5,HREG=20*60e3,GOAL=50;
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const addDays=(s,n)=>{const [y,m,d]=s.split("-").map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const L="ABCDEFGH";
+
+let S={xp:0,streak:0,last:"",hearts:HMAX,hts:0,cards:{},dd:"",dxp:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)S={...S,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const regen=()=>{if(S.hearts>=HMAX)return;const n=Math.floor((Date.now()-S.hts)/HREG);if(n>0){S.hearts=Math.min(HMAX,S.hearts+n);S.hts+=n*HREG;save()}};
+const card=id=>S.cards[id]||{box:0,due:"",ok:0,n:0};
+const mastery=qs=>qs.length?qs.reduce((s,q)=>s+Math.min(card(q.id).box,4)/4,0)/qs.length:0;
+const dueList=()=>Q.filter(q=>{const c=S.cards[q.id];return c&&c.n&&c.due<=today()});
+const addXp=n=>{if(S.dd!==today()){S.dd=today();S.dxp=0}S.xp+=n;S.dxp+=n};
+const grade=(q,ok)=>{const c=card(q.id);c.n++;if(ok){c.ok++;c.box=Math.min(c.box+1,5)}else c.box=0;c.due=addDays(today(),INT[c.box]);S.cards[q.id]=c};
+const bumpStreak=()=>{const t=today();if(S.last===t)return;S.streak=S.last===addDays(t,-1)?S.streak+1:1;S.last=t};
+
+const app=document.getElementById("app"),top=document.getElementById("top"),tabs=document.getElementById("tabs");
+let view="home",run=null,examLen=60,timerId=null;
+
+function stats(){regen();document.getElementById("sStreak").textContent=(S.last===today()||S.last===addDays(today(),-1))?S.streak:0;document.getElementById("sXp").textContent=S.xp;document.getElementById("sHearts").textContent=S.hearts;const d=dueList().length,dot=document.getElementById("dueDot");dot.hidden=!d;dot.textContent=d;for(const b of tabs.querySelectorAll(".tab"))b.classList.toggle("on",b.dataset.v===view)}
+function chrome(on){top.hidden=!on;tabs.hidden=!on}
+
+function home(){
+  const dxp=S.dd===today()?S.dxp:0;
+  let next=TASKS.find(t=>mastery(Q.filter(q=>q.t===t.id))<.5);
+  const zig=[0,46,70,46,0,-46,-70,-46];
+  app.innerHTML=`<div class="goal"><strong>Daily goal</strong><div class="bar"><i style="width:${Math.min(100,dxp/GOAL*100)}%"></i></div><small>${dxp}/${GOAL} XP</small></div>`+
+  DOM.map((d,di)=>{const ts=TASKS.filter(t=>t.d===di),m=mastery(Q.filter(q=>ts.some(t=>t.id===q.t)));
+   return `<section><div class="unit" style="background:${d.c}"><div><h2>${d.n}</h2><p>Domain ${di+1} · ${d.w}% of the exam · ${ts.length} tasks</p></div><div class="pct">${Math.round(m*100)}%</div></div><div class="path">`+
+   ts.map((t,i)=>{const mm=mastery(Q.filter(q=>q.t===t.id)),deg=Math.round(mm*360);
+     return `<button class="node${next&&next.id===t.id?" next":""}" data-t="${t.id}" style="transform:translateX(${zig[i%8]}px)" aria-label="Lesson ${t.id}: ${esc(t.n)}"><div class="ring" style="background:conic-gradient(${d.c} ${deg}deg,var(--line) 0)"><div class="disc" style="background:${mm>=1?"var(--ok)":d.c};--sh:${mm>=1?"var(--okd)":d.cd}">${t.id}</div></div><span>${esc(t.n)}</span></button>`}).join("")+`</div></section>`}).join("")+
+  `<p class="note">Question bank: ${Q.length} original questions, mapped to the 26 tasks of the 2026 ECO and referenced to PMBOK 8. Your progress is saved in this browser.</p><p class="note">Independent study tool. Not affiliated with or endorsed by PMI. PMP and PMBOK are registered marks of the Project Management Institute, Inc.</p>`;
+  app.querySelectorAll(".node").forEach(b=>b.onclick=()=>startLesson(b.dataset.t));
+}
+
+function startLesson(tid){
+  regen();if(S.hearts<1)return noHearts();
+  const t=TASKS.find(x=>x.id===tid),own=shuffle(Q.filter(q=>q.t===tid)).sort((x,y)=>{const a=card(x.id),b=card(y.id);return (a.n?a.box+1:0)-(b.n?b.box+1:0)});
+  const due=shuffle(dueList().filter(q=>q.t!==tid&&TASKS.find(x=>x.id===q.t).d===t.d));
+  const rest=shuffle(Q.filter(q=>q.t!==tid&&TASKS.find(x=>x.id===q.t).d===t.d&&!due.includes(q)));
+  const list=[...own,...due,...rest].slice(0,5);
+  begin("lesson",list,{title:`Lesson ${tid}`});
+}
+function startReview(){
+  regen();let list=shuffle(dueList()).slice(0,10);
+  if(!list.length)list=Q.filter(q=>card(q.id).n).sort((a,b)=>card(a.id).ok/card(a.id).n-card(b.id).ok/card(b.id).n).slice(0,8);
+  if(!list.length)return;
+  begin("review",shuffle(list),{});
+}
+function begin(mode,list,extra){run={mode,list,i:0,right:0,sel:[],checked:false,again:[],wrong:[],start:Date.now(),...extra};view="play";chrome(false);play()}
+
+function play(){
+  const q=run.list[run.i],t=TASKS.find(x=>x.id===q.t),d=DOM[t.d];
+  if(!run.order||run.order.q!==q.id)run.order={q:q.id,ix:shuffle(q.o.map((_,i)=>i))};
+  const multi=q.a.length>1,exam=run.mode==="exam";
+  const pct=run.i/run.list.length*100;
+  app.innerHTML=`<div class="lesson"><div class="lbar"><button class="x" id="quit" aria-label="Quit">×</button><div class="prog"><i style="width:${pct}%"></i></div>${exam?`<span class="timer" id="tm"></span>`:`<span class="st" style="color:var(--bad)"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>${S.hearts}</span>`}</div>
+  <span class="tag" style="background:${d.c}">${d.n} · ${t.id} ${esc(t.n)}</span>${exam?`<span class="small" style="margin-left:8px">${run.i+1}/${run.list.length}</span>`:""}
+  ${q.c&&CASES[q.c]?`<details class="case" open><summary>${esc(CASES[q.c].title)}</summary><p>${esc(CASES[q.c].text)}</p></details>`:""}<p class="stem">${esc(q.q)}</p><p class="pick">${multi?"Choose "+q.a.length+" answers":"Choose one answer"}</p>
+  <div class="opts">${run.order.ix.map((oi,k)=>`<button class="opt" data-o="${oi}"><b>${L[k]}</b><span>${esc(q.o[oi])}</span></button>`).join("")}</div>
+  <div class="foot" id="foot"><button class="btn" id="chk" disabled>${exam?"Submit":"Check"}</button></div></div>`;
+  run.sel=[];run.checked=false;
+  document.getElementById("quit").onclick=()=>{if(exam&&!quitArmed){quitArmed=true;document.getElementById("quit").textContent="Quit?";setTimeout(()=>quitArmed=false,2500);return}stopTimer();run=null;go("home")};
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(run.checked)return;const o=+b.dataset.o;
+    if(multi){run.sel=run.sel.includes(o)?run.sel.filter(x=>x!==o):[...run.sel,o].slice(-q.a.length)}else run.sel=[o];
+    app.querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel",run.sel.includes(+x.dataset.o)));
+    document.getElementById("chk").disabled=run.sel.length!==q.a.length});
+  document.getElementById("chk").onclick=check;
+  if(exam)tick();
+}
+let quitArmed=false;
+function check(){
+  const q=run.list[run.i],ok=run.sel.length===q.a.length&&q.a.every(a=>run.sel.includes(a)),exam=run.mode==="exam";
+  run.checked=true;
+  if(!run.again.includes(q.id)||ok)grade(q,ok);
+  if(ok)run.right++;else{run.wrong.push({q,sel:run.sel});}
+  if(exam){next();return}
+  if(ok){addXp(run.mode==="lesson"?10:5);if(run.mode==="review"&&S.hearts<HMAX){S.hearts++;if(S.hearts>=HMAX)S.hts=0}}
+  else{S.hearts=Math.max(0,S.hearts-1);if(!S.hts||S.hearts===HMAX-1)S.hts=Date.now();if(!run.again.includes(q.id)){run.again.push(q.id);run.list.push(q)}}
+  save();
+  app.querySelectorAll(".opt").forEach(b=>{const o=+b.dataset.o;b.disabled=true;if(q.a.includes(o))b.classList.add("right");else if(run.sel.includes(o))b.classList.add("wrong")});
+  const right=run.order.ix.map((oi,k)=>q.a.includes(oi)?L[k]:null).filter(Boolean).join(" and ");
+  document.getElementById("foot").innerHTML=`<div class="fb ${ok?"ok":"bad"}"><h3>${ok?"Correct!":"Correct answer: "+right}</h3><p>${esc(q.e)}</p><div class="ref">${esc(q.r)}</div><button class="btn ${ok?"ok":"bad"}" id="nx">Continue</button></div>`;
+  const s=app.querySelector(".lbar .st");if(s)s.lastChild.textContent=S.hearts;
+  document.getElementById("nx").onclick=()=>{if(!ok&&S.hearts<1&&run.mode==="lesson"){run=null;return noHearts()}next()};
+  document.getElementById("nx").focus();
+}
+function next(){run.i++;if(run.i>=run.list.length)return finish();play()}
+
+function finish(){
+  stopTimer();const r=run;run=null;chrome(true);view="done";
+  if(r.mode==="exam")return examResult(r);
+  const total=r.list.length-r.again.length;
+  if(r.mode==="lesson")addXp(5);
+  bumpStreak();save();stats();
+  app.innerHTML=`<div class="hero"><h1>${r.mode==="lesson"?"Lesson complete!":"Review done!"}</h1><p>${esc(r.title||"Mistakes come back in spaced review.")}</p></div>
+  <div class="chips"><div class="chip"><strong>${Math.round(Math.min(r.right,total)/total*100)}%</strong><small>accuracy</small></div><div class="chip"><strong>${S.streak}</strong><small>day streak</small></div><div class="chip"><strong>${S.dxp}</strong><small>XP today</small></div></div>
+  <button class="btn" id="cont">Continue</button>`;
+  document.getElementById("cont").onclick=()=>go("home");
+}
+function noHearts(){
+  view="none";chrome(true);stats();
+  const m=Math.ceil((HREG-(Date.now()-S.hts)%HREG)/60e3);
+  app.innerHTML=`<div class="hero"><h1>Out of hearts</h1><p>One heart comes back every 20 minutes (next in ~${m} min). Or earn hearts by answering review questions correctly.</p></div><button class="btn" id="rv">Practice review</button><p></p><button class="btn ghost" id="hm">Back to path</button>`;
+  document.getElementById("rv").onclick=()=>{if(Object.keys(S.cards).length)startReview();else go("home")};
+  document.getElementById("hm").onclick=()=>go("home");
+}
+
+function review(){
+  const d=dueList(),seen=Q.filter(q=>card(q.id).n);
+  app.innerHTML=`<div class="hero"><h1>Spaced review</h1><p>A question you miss comes back tomorrow. Each correct answer pushes the next review further out: 1, 3, 7, 16, 35 days. In review, every correct answer gives back 1 heart.</p><div class="big" style="color:var(--r)">${d.length}</div><p>${d.length===1?"question due today":"questions due today"}</p></div>
+  ${seen.length?`<button class="btn" id="go">${d.length?"Start review":"Practice weakest questions"}</button>`:`<div class="panel"><p>Complete a lesson on the path to start filling your review queue.</p></div>`}`;
+  const g=document.getElementById("go");if(g)g.onclick=startReview;
+}
+
+function examSetup(){
+  const opts=[[20,"Quick"],[60,"One third"],[180,"Full length"]];
+  const mins=n=>Math.round(n*240/180);
+  app.innerHTML=`<div class="hero"><h1>Mock exam</h1><p>Real exam pace: 180 questions in 240 minutes (~80 s per question). No feedback until the end.</p></div>
+  <div class="seg">${opts.map(([n,l])=>`<button data-n="${n}" class="${n===examLen?"on":""}">${n} questions<small>${l} · ${mins(n)} min</small></button>`).join("")}</div>
+  <button class="btn" id="go">Start mock exam</button>
+  <div class="panel"><h3>How questions are drawn</h3><p>In proportion to each domain's weight in the 2026 ECO: People 33%, Process 41%, Business Environment 26%.</p></div>`;
+  app.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{examLen=+b.dataset.n;examSetup()});
+  document.getElementById("go").onclick=startExam;
+}
+function startExam(){
+  let list=[];
+  if(examLen>=Q.length)list=shuffle(Q);
+  else{DOM.forEach((d,di)=>{const k=Math.round(examLen*d.w/100);list.push(...shuffle(Q.filter(q=>TASKS.find(t=>t.id===q.t).d===di)).slice(0,k))});list=shuffle(list).slice(0,examLen)}
+  begin("exam",list,{end:Date.now()+list.length*240/180*60e3});
+  timerId=setInterval(tick,1000);
+}
+function tick(){if(!run||run.mode!=="exam")return;const left=Math.max(0,run.end-Date.now()),el=document.getElementById("tm");
+  if(el){const m=Math.floor(left/60e3),s=Math.floor(left%60e3/1e3);el.textContent=m+":"+String(s).padStart(2,"0");el.style.color=left<60e3?"var(--bad)":""}
+  if(!left){for(let i=run.i;i<run.list.length;i++)run.wrong.push({q:run.list[i],sel:[]});run.i=run.list.length;finish()}}
+function stopTimer(){clearInterval(timerId);timerId=null}
+function examResult(r){
+  const n=r.list.length,pct=Math.round(r.right/n*100),mins=Math.round((Date.now()-r.start)/60e3);
+  addXp(r.right*3);bumpStreak();save();stats();
+  const byD=DOM.map((d,di)=>{const qs=r.list.filter(q=>TASKS.find(t=>t.id===q.t).d===di),w=r.wrong.filter(x=>qs.includes(x.q)).length;return{d,n:qs.length,ok:qs.length-w}});
+  app.innerHTML=`<div class="hero"><h1>${pct>=75?"Great job!":pct>=60?"Close to target":"Keep practicing"}</h1><div class="big" style="color:${pct>=75?"var(--ok)":pct>=60?"var(--b)":"var(--bad)"}">${pct}%</div><p>${r.right} of ${n} correct · ${mins} min</p></div>
+  <div class="rows">${byD.map(x=>`<div class="row"><div class="lab"><span>${x.d.n}</span><span>${x.ok}/${x.n}</span></div><div class="hb"><i style="width:${x.n?x.ok/x.n*100:0}%;background:${x.d.c}"></i></div></div>`).join("")}</div>
+  <p class="small">PMI does not publish a passing score. A common readiness benchmark is scoring 70–75% consistently on mock exams.</p>
+  ${r.wrong.length?`<div class="panel"><h3>To review (${r.wrong.length})</h3>${r.wrong.map(x=>`<div class="wrongq"><p><strong>${x.q.t}</strong> · ${esc(x.q.q)}</p><p class="ans">${esc(x.q.a.map(i=>x.q.o[i]).join(" + "))}</p><p class="small">${esc(x.q.e)}</p></div>`).join("")}</div>`:""}
+  <button class="btn" id="cont">Back to path</button>`;
+  document.getElementById("cont").onclick=()=>go("home");
+}
+
+function statsView(){
+  const seen=Object.values(S.cards),tot=seen.reduce((s,c)=>s+c.n,0),ok=seen.reduce((s,c)=>s+c.ok,0);
+  app.innerHTML=`<div class="hero"><h1>Your progress</h1></div>
+  <div class="chips"><div class="chip"><strong>${tot?Math.round(ok/tot*100):0}%</strong><small>correct</small></div><div class="chip"><strong>${seen.filter(c=>c.box>=4).length}/${Q.length}</strong><small>mastered</small></div><div class="chip"><strong>${S.xp}</strong><small>total XP</small></div></div>
+  ${DOM.map((d,di)=>{const ts=TASKS.filter(t=>t.d===di);return `<div class="panel"><div class="row"><div class="lab"><span>${d.n} · ${d.w}%</span><span>${Math.round(mastery(Q.filter(q=>ts.some(t=>t.id===q.t)))*100)}%</span></div><div class="hb"><i style="width:${mastery(Q.filter(q=>ts.some(t=>t.id===q.t)))*100}%;background:${d.c}"></i></div></div>
+   ${ts.map(t=>`<div class="task"><span>${t.id} ${esc(t.n)}</span><span>${Math.round(mastery(Q.filter(q=>q.t===t.id))*100)}%</span></div>`).join("")}</div>`}).join("")}
+  <p class="small">Question mastery: 0% if never seen or missed last time, 100% after 4 spaced correct answers in a row.</p>
+  <button class="btn ghost" id="rst">Reset progress</button>`;
+  const b=document.getElementById("rst");let armed=false;
+  b.onclick=()=>{if(!armed){armed=true;b.textContent="Tap again to confirm";return}S={xp:0,streak:0,last:"",hearts:HMAX,hts:0,cards:{},dd:"",dxp:0};save();go("stats")};
+}
+
+function go(v){view=v;chrome(true);stopTimer();stats();window.scrollTo(0,0);({home,review,examSetup,stats:statsView})[v]()}
+tabs.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(view==="play")return;go(b.dataset.v)});
+document.addEventListener("keydown",e=>{if(view!=="play"||!run)return;const k=e.key.toUpperCase(),i=L.indexOf(k);const bs=app.querySelectorAll(".opt");
+  if(i>=0&&i<bs.length&&k.length===1)bs[i].click();else if(e.key==="Enter"){const b=document.getElementById("nx")||document.getElementById("chk");if(b&&!b.disabled&&document.activeElement!==b){e.preventDefault();b.click()}}});
+go("home");
+}
+</script>
+</body>
+</html>
