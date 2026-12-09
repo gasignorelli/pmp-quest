@@ -1,0 +1,18 @@
+# PMP Quest
+
+A free, Duolingo-style study app for the PMP exam (2026 Exam Content Outline, PMBOK® Guide 8th Edition references).
+
+- 210 original scenario questions mapped to the 26 ECO tasks
+- Short lessons with XP, streaks and hearts
+- Spaced-repetition review of mistakes
+- Timed mock exam (20, 60 or 180 questions; real-exam pace)
+- Progress by domain and task
+
+Progress is stored locally in each user's browser. No account, no server.
+
+## Files
+- `index.html` – the app
+- `bank-people.js`, `bank-process.js`, `bank-business.js`, `bank-cases.js` – additional question banks
+
+## Disclaimer
+Independent study tool. Not affiliated with or endorsed by PMI. PMP and PMBOK are registered marks of the Project Management Institute, Inc. All questions are original.
