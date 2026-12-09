@@ -9,6 +9,13 @@ function chart(g){
   if(g.type==="table"){
     return `<div class="ctable"><table><thead><tr>${g.head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${g.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i?' class="num"':""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${g.note?`<p class="cnote">${esc(g.note)}</p>`:""}</div>`;
   }
+  if(g.type==="kpi"){
+    const col=s=>({green:"var(--ok)",amber:"var(--b)",red:"var(--bad)"}[s]||"var(--mut)");
+    return `<div class="ckpi">${g.title?`<p class="ctitle">${esc(g.title)}</p>`:""}<div class="kgrid">${g.tiles.map(k=>`<div class="ktile" style="border-left-color:${col(k.s)}"><span class="kn">${esc(k.n)}</span><strong class="kv">${esc(k.v)}</strong>${k.t?`<span class="kt">${esc(k.t)}</span>`:""}</div>`).join("")}</div>${g.note?`<p class="cnote">${esc(g.note)}</p>`:""}</div>`;
+  }
+  if(g.type==="board"){
+    return `<div class="cboard">${g.cols.map(c=>{const over=c.wip&&c.count>c.wip;return `<div class="bcol${over?" over":""}"><div class="bh">${esc(c.n)}<span>${c.count}${c.wip?` / ${c.wip}`:""}</span></div>${Array.from({length:Math.min(c.count,7)}).map(()=>`<i></i>`).join("")}${c.count>7?`<em>+${c.count-7}</em>`:""}</div>`}).join("")}</div>${g.note?`<p class="cnote">${esc(g.note)}</p>`:""}`;
+  }
   const t=g.type,W=400,H=g.h||250;let L=g.L||48,R=16,Tp=30,B=38,s="",defs="";
   if(t==="tornado"||t==="gantt")L=g.L||118;
   const pw=W-L-R,ph=H-Tp-B;
